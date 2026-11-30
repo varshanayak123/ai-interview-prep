@@ -1,9 +1,12 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import InterviewRunner from "@/components/InterviewRunner";
+import EvaluationProgress from "@/components/EvaluationProgress";
 
 async function AttemptContent({ params }) {
+  await connection();
   const { attemptId } = await params;
   const supabase = await createClient();
 
@@ -17,42 +20,64 @@ async function AttemptContent({ params }) {
 
   const { data: answers } = await supabase
     .from("user_answers")
-    .select("question_order, questions(round, topic)")
+    .select(
+      "id, question_id, question_order, submitted_at, questions(round, topic, difficulty, question_text)"
+    )
     .eq("attempt_id", attemptId)
     .order("question_order");
 
-  const roundCounts = {};
-  for (const row of answers ?? []) {
-    const round = row.questions?.round;
-    roundCounts[round] = (roundCounts[round] || 0) + 1;
+  // Finished interview: evaluate whatever is not evaluated yet, then summarize
+  if (attempt.status === "completed") {
+    const { data: evals } = await supabase
+      .from("evaluation_results")
+      .select("user_answer_id, score")
+      .eq("attempt_id", attemptId);
+
+    const scoreByAnswer = new Map(
+      (evals ?? []).map((e) => [e.user_answer_id, e.score])
+    );
+
+    const done = [];
+    const pending = [];
+    for (const row of answers ?? []) {
+      const round = row.questions.round;
+      if (scoreByAnswer.has(row.id)) {
+        done.push({ round, score: scoreByAnswer.get(row.id) });
+      } else {
+        pending.push({ questionId: row.question_id, round });
+      }
+    }
+
+    return (
+      <EvaluationProgress
+        attemptId={attempt.id}
+        languageName={attempt.languages?.name ?? ""}
+        mode={attempt.mode}
+        done={done}
+        pending={pending}
+      />
+    );
   }
 
+  // Interview still in progress
+  const items = (answers ?? []).map((row) => ({
+    questionId: row.question_id,
+    order: row.question_order,
+    round: row.questions.round,
+    topic: row.questions.topic,
+    difficulty: row.questions.difficulty,
+    text: row.questions.question_text,
+    submitted: row.submitted_at !== null,
+  }));
+
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12">
-      <h1 className="text-3xl font-bold">{attempt.languages?.name} interview created</h1>
-      <ul className="mt-4 space-y-1 text-slate-700">
-        <li>Mode: {attempt.mode}</li>
-        <li>Status: {attempt.status}</li>
-        <li>
-          Timer:{" "}
-          {attempt.timer_seconds ? `${attempt.timer_seconds / 60} min` : "none"}
-        </li>
-        <li>Total questions: {answers?.length ?? 0}</li>
-        {[1, 2, 3].map((r) => (
-          <li key={r}>
-            Round {r}: {roundCounts[r] || 0} questions
-          </li>
-        ))}
-      </ul>
-
-      <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500">
-        The question screen is coming in the next step (5D).
-      </div>
-
-      <Link href="/dashboard" className="mt-6 inline-block text-indigo-600 hover:underline">
-        ← Back to dashboard
-      </Link>
-    </div>
+    <InterviewRunner
+      attemptId={attempt.id}
+      mode={attempt.mode}
+      timerSeconds={attempt.timer_seconds}
+      languageName={attempt.languages?.name ?? ""}
+      items={items}
+    />
   );
 }
 

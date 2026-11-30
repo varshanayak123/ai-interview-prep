@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import StartInterviewForm from "@/components/StartInterviewForm";
 
 async function LanguageContent({ params }) {
+  await connection();
   const { language: slug } = await params;
   const supabase = await createClient();
 

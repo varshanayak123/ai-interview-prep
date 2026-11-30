@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { submitAnswer, completeInterview } from "@/app/interview/actions";
+import { evaluateAnswer } from "@/app/interview/evaluate";
+import FeedbackCard from "@/components/FeedbackCard";
 
 const ROUND_NAMES = { 1: "Fundamentals", 2: "Intermediate", 3: "Advanced" };
 const MAX_LENGTH = 5000;
@@ -20,6 +22,8 @@ export default function InterviewRunner({
   languageName,
   items,
 }) {
+  const router = useRouter();
+
   // Start at the first unanswered question (lets users resume)
   const firstOpen = items.findIndex((item) => !item.submitted);
   const [index, setIndex] = useState(firstOpen === -1 ? items.length : firstOpen);
@@ -30,12 +34,21 @@ export default function InterviewRunner({
   const [secondsLeft, setSecondsLeft] = useState(timerSeconds);
   const [finished, setFinished] = useState(false);
 
-  const startRef = useRef(Date.now()); // when this question was shown
+  // AI feedback state (Practice Mode)
+  const [feedback, setFeedback] = useState(null);
+  const [evaluating, setEvaluating] = useState(false);
+  const [evalError, setEvalError] = useState("");
+
+  const startRef = useRef(0); // when this question was shown
   const busyRef = useRef(false); // blocks double submits
   const handlerRef = useRef(null); // latest submit function (for auto-submit)
   const autoTriedRef = useRef(-1); // last question where auto-submit was tried
 
   const current = items[index];
+
+  useEffect(() => {
+    startRef.current = Date.now();
+  }, []);
 
   // Countdown timer (based on real clock time, so it does not drift)
   useEffect(() => {
@@ -62,6 +75,19 @@ export default function InterviewRunner({
     }
   }, [mode, timerSeconds, secondsLeft, submitted, current, index]);
 
+  // Ask the server to evaluate the answer we just saved
+  async function runEvaluation(questionId) {
+    setEvaluating(true);
+    setEvalError("");
+    const result = await evaluateAnswer(attemptId, questionId);
+    setEvaluating(false);
+    if (result?.error) {
+      setEvalError(result.error);
+      return;
+    }
+    setFeedback(result.result);
+  }
+
   async function handleSubmit(textOverride) {
     if (busyRef.current || submitted || !current) return;
     busyRef.current = true;
@@ -87,6 +113,11 @@ export default function InterviewRunner({
       return;
     }
     setSubmitted(true);
+
+    // Practice Mode shows feedback immediately
+    if (mode === "practice") {
+      runEvaluation(current.questionId);
+    }
   }
 
   // Keep the ref pointing at the newest version of handleSubmit
@@ -99,6 +130,8 @@ export default function InterviewRunner({
     setAnswer("");
     setSubmitted(false);
     setError("");
+    setFeedback(null);
+    setEvalError("");
     setSecondsLeft(timerSeconds);
     startRef.current = Date.now();
   }
@@ -113,6 +146,7 @@ export default function InterviewRunner({
       return;
     }
     setFinished(true);
+    router.refresh(); // reloads the page, which now shows the evaluation screen
   }
 
   // ---------- Screens ----------
@@ -121,16 +155,7 @@ export default function InterviewRunner({
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
         <h1 className="text-3xl font-bold">Interview complete 🎉</h1>
-        <p className="mt-4 text-slate-600">
-          Your {languageName} answers have been saved. Scoring and your full
-          report are coming in the next phases.
-        </p>
-        <Link
-          href="/dashboard"
-          className="mt-8 inline-block rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700"
-        >
-          Back to dashboard
-        </Link>
+        <p className="mt-4 text-slate-600">Preparing your results...</p>
       </div>
     );
   }
@@ -244,14 +269,35 @@ export default function InterviewRunner({
           </div>
         ) : (
           <div className="mt-4">
-            <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
-              {mode === "practice"
-                ? "Answer saved. AI feedback will appear here once evaluation is added (Phase 6)."
-                : "Answer saved."}
-            </div>
+            {mode === "practice" ? (
+              <>
+                {evaluating && (
+                  <div className="rounded-lg bg-indigo-50 p-4 text-sm text-indigo-700">
+                    Evaluating your answer...
+                  </div>
+                )}
+                {evalError && (
+                  <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
+                    <p>{evalError}</p>
+                    <button
+                      onClick={() => runEvaluation(current.questionId)}
+                      className="mt-2 font-semibold underline"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
+                {feedback && <FeedbackCard result={feedback} />}
+              </>
+            ) : (
+              <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
+                Answer saved.
+              </div>
+            )}
+
             <button
               onClick={isLast ? handleFinish : goNext}
-              disabled={saving}
+              disabled={saving || evaluating}
               className="mt-4 rounded-lg bg-indigo-600 px-6 py-2 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
             >
               {isLast ? "Finish Interview" : "Next Question →"}

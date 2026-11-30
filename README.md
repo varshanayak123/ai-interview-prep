@@ -55,6 +55,13 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
+Create `.env.local` with your Supabase and Gemini credentials:
+
+```bash
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-flash-lite-latest
+```
+
 ## 🎯 Project Goal
 
 The goal of this project is to make technical interview preparation easier, more interactive, and accessible for everyone.

@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import LanguageCard from "@/components/LanguageCard";
 
 async function DashboardContent() {
+  await connection();
   const supabase = await createClient();
 
   // Verify the user on the server
