@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import Recommendations from "@/components/Recommendations";
 import { buildReport } from "@/lib/report";
 import ScoreBar from "@/components/ScoreBar";
 import FeedbackCard from "@/components/FeedbackCard";
@@ -41,7 +42,7 @@ async function ReportContent({ params }) {
 
   const { data: attempt } = await supabase
     .from("interview_attempts")
-    .select("id, mode, status, completed_at, languages(name, slug)")
+    .select("id, mode, status, completed_at, ai_summary, languages(name, slug)")
     .eq("id", attemptId)
     .maybeSingle();
 
@@ -174,9 +175,7 @@ async function ReportContent({ params }) {
 
       {/* AI recommendations: coming in 8B */}
       <h2 className="mt-12 text-2xl font-bold">AI recommendations</h2>
-      <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
-        Personalized recommendations are coming in the next step.
-      </div>
+      <Recommendations attemptId={attemptId} initialSummary={attempt.ai_summary} />
 
       {/* Every answer with feedback */}
       <h2 className="mt-12 text-2xl font-bold">Your answers and feedback</h2>
