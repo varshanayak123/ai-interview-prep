@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { submitAnswer, completeInterview } from "@/app/interview/actions";
 import { evaluateAnswer } from "@/app/interview/evaluate";
 import FeedbackCard from "@/components/FeedbackCard";
+import VoiceInput from "@/components/VoiceInput"; // NEW
 
 const ROUND_NAMES = { 1: "Fundamentals", 2: "Intermediate", 3: "Advanced" };
 const MAX_LENGTH = 5000;
@@ -28,6 +29,7 @@ export default function InterviewRunner({
   const firstOpen = items.findIndex((item) => !item.submitted);
   const [index, setIndex] = useState(firstOpen === -1 ? items.length : firstOpen);
   const [answer, setAnswer] = useState("");
+  const [usedVoice, setUsedVoice] = useState(false); // NEW
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -39,16 +41,12 @@ export default function InterviewRunner({
   const [evaluating, setEvaluating] = useState(false);
   const [evalError, setEvalError] = useState("");
 
-  const startRef = useRef(0); // when this question was shown
+  const startRef = useRef(Date.now()); // when this question was shown
   const busyRef = useRef(false); // blocks double submits
   const handlerRef = useRef(null); // latest submit function (for auto-submit)
   const autoTriedRef = useRef(-1); // last question where auto-submit was tried
 
   const current = items[index];
-
-  useEffect(() => {
-    startRef.current = Date.now();
-  }, []);
 
   // Countdown timer (based on real clock time, so it does not drift)
   useEffect(() => {
@@ -74,6 +72,15 @@ export default function InterviewRunner({
       handlerRef.current?.();
     }
   }, [mode, timerSeconds, secondsLeft, submitted, current, index]);
+
+  // NEW: add spoken text to the end of the answer box
+  function addVoiceText(text) {
+    setUsedVoice(true);
+    setAnswer((prev) => {
+      const next = prev.trim() ? `${prev.trimEnd()} ${text}` : text;
+      return next.slice(0, MAX_LENGTH);
+    });
+  }
 
   // Ask the server to evaluate the answer we just saved
   async function runEvaluation(questionId) {
@@ -101,7 +108,7 @@ export default function InterviewRunner({
       attemptId,
       questionId: current.questionId,
       answerText: text.trim(),
-      answerSource: "text",
+      answerSource: usedVoice && text.trim() ? "voice" : "text", // NEW
       timeTakenSeconds: timeTaken,
     });
 
@@ -128,6 +135,7 @@ export default function InterviewRunner({
   function goNext() {
     setIndex(index + 1);
     setAnswer("");
+    setUsedVoice(false); // NEW
     setSubmitted(false);
     setError("");
     setFeedback(null);
@@ -235,13 +243,20 @@ export default function InterviewRunner({
 
         <h2 className="mt-3 text-xl font-semibold leading-snug">{current.text}</h2>
 
+        {/* NEW: microphone (key makes it reset on every question) */}
+        <VoiceInput
+          key={index}
+          onFinalText={addVoiceText}
+          disabled={submitted || saving}
+        />
+
         <textarea
           value={answer}
           onChange={(e) => setAnswer(e.target.value)}
           disabled={submitted || saving}
           maxLength={MAX_LENGTH}
           rows={9}
-          placeholder="Type your answer here. Explain in your own words."
+          placeholder="Type your answer here, or use the microphone above. Explain in your own words."
           className="mt-4 w-full rounded-lg border border-slate-300 p-3 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-50"
         />
         <p className="mt-1 text-right text-xs text-slate-400">

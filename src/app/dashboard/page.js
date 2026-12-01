@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import LanguageCard from "@/components/LanguageCard";
+import RecentAttempts from "@/components/RecentAttempts";
 
 async function DashboardContent() {
   await connection();
@@ -24,6 +25,55 @@ async function DashboardContent() {
     .select("id, name, slug, description")
     .order("sort_order");
 
+  // ----- Recent attempts -----
+  const { data: attempts } = await supabase
+    .from("interview_attempts")
+    .select("id, mode, status, started_at, languages(name)")
+    .eq("user_id", claims.sub)
+    .order("started_at", { ascending: false })
+    .limit(10);
+
+  const attemptIds = (attempts ?? []).map((a) => a.id);
+  const scoreStats = {}; // attempt id -> { sum, count }
+  const answeredCount = {}; // attempt id -> number of submitted answers
+
+  if (attemptIds.length > 0) {
+    const { data: evals } = await supabase
+      .from("evaluation_results")
+      .select("attempt_id, score")
+      .in("attempt_id", attemptIds);
+
+    for (const e of evals ?? []) {
+      const s = (scoreStats[e.attempt_id] ??= { sum: 0, count: 0 });
+      s.sum += e.score;
+      s.count += 1;
+    }
+
+    const { data: answered } = await supabase
+      .from("user_answers")
+      .select("attempt_id")
+      .in("attempt_id", attemptIds)
+      .not("submitted_at", "is", null);
+
+    for (const r of answered ?? []) {
+      answeredCount[r.attempt_id] = (answeredCount[r.attempt_id] || 0) + 1;
+    }
+  }
+
+  const recent = (attempts ?? []).map((a) => {
+    const s = scoreStats[a.id];
+    return {
+      id: a.id,
+      language: a.languages?.name ?? "",
+      mode: a.mode,
+      status: a.status,
+      date: a.started_at,
+      answered: answeredCount[a.id] || 0,
+      evaluated: s ? s.count : 0,
+      average: s ? s.sum / s.count : 0,
+    };
+  });
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
       <h1 className="text-3xl font-bold">
@@ -44,6 +94,9 @@ async function DashboardContent() {
           <LanguageCard key={language.id} language={language} />
         ))}
       </div>
+
+      <h2 className="mt-14 text-2xl font-bold">Your recent attempts</h2>
+      <RecentAttempts attempts={recent} />
     </div>
   );
 }

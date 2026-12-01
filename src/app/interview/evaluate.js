@@ -17,7 +17,7 @@ export async function evaluateAnswer(attemptId, questionId) {
   const { data: row } = await supabase
     .from("user_answers")
     .select(
-      "id, answer_text, submitted_at, interview_attempts(mode, status, languages(name))"
+        "id, answer_text, answer_source, submitted_at, interview_attempts(mode, status, languages(name))"
     )
     .eq("attempt_id", attemptId)
     .eq("question_id", questionId)
@@ -80,6 +80,7 @@ export async function evaluateAnswer(attemptId, questionId) {
         expectedConcepts: question.expected_concepts,
         criteria: question.evaluation_criteria,
         answer,
+        answerSource: row.answer_source,
       });
     } catch (err) {
       if (err instanceof EvaluationError) return { error: err.message };

@@ -38,12 +38,13 @@ Respond with ONLY a JSON object with exactly these keys:
 }
 Each array has at most 5 items. Keep each item to one or two sentences.`;
 
-function buildPrompt({ language, topic, difficulty, question, expectedConcepts, criteria, answer }) {
+function buildPrompt({ language, topic, difficulty, question, expectedConcepts, criteria, answer, answerSource }) {
   const safeAnswer = answer.replaceAll("ANSWER_END>>>", "");
 
   return `Programming language: ${language}
 Topic: ${topic}
 Difficulty: ${difficulty}
+Answer input method: ${answerSource === "voice" ? "spoken (speech-to-text)" : "typed"}
 
 Question:
 ${question}
