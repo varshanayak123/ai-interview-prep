@@ -156,15 +156,16 @@ export default function EvaluationProgress({
         })}
       </div>
 
-      <p className="mt-6 text-center text-sm text-slate-500">
-        This is a quick summary. The full report with strengths, weak topics and
-        your answer-by-answer feedback is coming in Phase 8.
-      </p>
-
-      <div className="mt-8 text-center">
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <Link
+          href={`/report/${attemptId}`}
+          className="rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700"
+        >
+          View full report →
+        </Link>
         <Link
           href="/dashboard"
-          className="inline-block rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700"
+          className="rounded-lg border border-slate-300 px-6 py-3 font-semibold text-slate-700 hover:bg-slate-50"
         >
           Back to dashboard
         </Link>

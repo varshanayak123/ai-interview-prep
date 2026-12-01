@@ -42,7 +42,11 @@ export default function RecentAttempts({ attempts }) {
         return (
           <li key={a.id}>
             <Link
-              href={`/interview/attempt/${a.id}`}
+                href={
+                !inProgress && fullyEvaluated
+                  ? `/report/${a.id}`
+                  : `/interview/attempt/${a.id}`
+              }
               className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 hover:bg-slate-50"
             >
               <div>
