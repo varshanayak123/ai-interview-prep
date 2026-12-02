@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildReport } from "@/lib/report";
-import { generateRecommendations } from "@/lib/recommendations";
+import { generateRecommendations } from "@/lib/recommendation";
 import { EvaluationError } from "@/lib/gemini";
 
 export async function getRecommendations(attemptId) {
