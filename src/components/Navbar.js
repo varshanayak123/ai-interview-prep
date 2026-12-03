@@ -50,6 +50,7 @@ export default function Navbar() {
           {user ? (
             <>
               <Link href="/dashboard" className={linkClass}>Dashboard</Link>
+               <Link href="/my-performance" className={linkClass}>My Performance</Link>
               <button onClick={handleLogout} className={primaryBtn}>
                 Logout
               </button>
@@ -83,6 +84,7 @@ export default function Navbar() {
           {user ? (
             <>
               <Link href="/dashboard" className="rounded-md px-3 py-2 hover:bg-slate-100">Dashboard</Link>
+              <Link href="/my-performance" className="rounded-md px-3 py-2 hover:bg-slate-100">My Performance</Link>
               <button
                 onClick={handleLogout}
                 className="mt-2 rounded-lg bg-indigo-600 px-3 py-2 font-semibold text-white"
