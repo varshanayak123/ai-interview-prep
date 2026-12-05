@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import PracticeWeakAreasForm from "@/components/PracticeWeakAreasForm";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import StartInterviewForm from "@/components/StartInterviewForm";
@@ -35,6 +36,7 @@ async function LanguageContent({ params }) {
       </div>
 
       <StartInterviewForm languageSlug={language.slug} />
+      <PracticeWeakAreasForm languageSlug={language.slug} />
     </div>
   );
 }
