@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { evaluateWithGemini, EvaluationError } from "@/lib/gemini";
+import { DAILY_AI_EVALUATIONS } from "@/lib/limits"; // NEW
 
 const RESULT_FIELDS =
   "score, correctness_score, understanding_score, explanation_score, correct_points, missing_concepts, incorrect_info, suggestions, improved_answer";
@@ -17,7 +18,7 @@ export async function evaluateAnswer(attemptId, questionId) {
   const { data: row } = await supabase
     .from("user_answers")
     .select(
-        "id, answer_text, answer_source, submitted_at, interview_attempts(mode, status, languages(name))"
+      "id, answer_text, answer_source, submitted_at, interview_attempts(mode, status, languages(name))"
     )
     .eq("attempt_id", attemptId)
     .eq("question_id", questionId)
@@ -71,6 +72,25 @@ export async function evaluateAnswer(attemptId, questionId) {
       model: "none (skipped)",
     };
   } else {
+    // NEW: daily limit on real AI evaluations
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { count: usedToday } = await admin
+      .from("evaluation_results")
+      .select("id, interview_attempts!inner(user_id)", {
+        count: "exact",
+        head: true,
+      })
+      .eq("interview_attempts.user_id", auth.claims.sub)
+      .neq("model", "none (skipped)")
+      .gte("created_at", since);
+
+    if ((usedToday ?? 0) >= DAILY_AI_EVALUATIONS) {
+      return {
+        error:
+          "You have reached the daily limit for AI feedback. Please try again tomorrow.",
+      };
+    }
+
     try {
       evaluation = await evaluateWithGemini({
         language: attempt.languages?.name ?? "",
