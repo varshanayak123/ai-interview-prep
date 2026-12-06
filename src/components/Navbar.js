@@ -9,16 +9,37 @@ export default function Navbar() {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [user, setUser] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
 
-    supabase.auth.getUser().then(({ data }) => setUser(data.user));
+    // Display only: the real admin check happens on the server
+    async function loadRole(currentUser) {
+      if (!currentUser) {
+        setIsAdmin(false);
+        return;
+      }
+      const { data } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+      setIsAdmin(data?.role === "admin");
+    }
+
+    supabase.auth.getUser().then(({ data }) => {
+      setUser(data.user);
+      loadRole(data.user);
+    });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
+      const nextUser = session?.user ?? null;
+      setUser(nextUser);
+      // Run the query outside the callback to avoid auth deadlocks
+      setTimeout(() => loadRole(nextUser), 0);
     });
 
     return () => subscription.unsubscribe();
@@ -35,6 +56,7 @@ export default function Navbar() {
   const linkClass = "text-sm font-medium text-slate-600 hover:text-indigo-600";
   const primaryBtn =
     "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700";
+  const mobileLink = "rounded-md px-3 py-2 hover:bg-slate-100";
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur">
@@ -50,7 +72,10 @@ export default function Navbar() {
           {user ? (
             <>
               <Link href="/dashboard" className={linkClass}>Dashboard</Link>
-               <Link href="/my-performance" className={linkClass}>My Performance</Link>
+              <Link href="/my-performance" className={linkClass}>My Performance</Link>
+              {isAdmin && (
+                <Link href="/admin" className={linkClass}>Admin</Link>
+              )}
               <button onClick={handleLogout} className={primaryBtn}>
                 Logout
               </button>
@@ -79,12 +104,15 @@ export default function Navbar() {
           className="flex flex-col gap-1 border-t border-slate-200 bg-white px-4 py-3 md:hidden"
           onClick={() => setMenuOpen(false)}
         >
-          <Link href="/" className="rounded-md px-3 py-2 hover:bg-slate-100">Home</Link>
-          <Link href="/about" className="rounded-md px-3 py-2 hover:bg-slate-100">About</Link>
+          <Link href="/" className={mobileLink}>Home</Link>
+          <Link href="/about" className={mobileLink}>About</Link>
           {user ? (
             <>
-              <Link href="/dashboard" className="rounded-md px-3 py-2 hover:bg-slate-100">Dashboard</Link>
-              <Link href="/my-performance" className="rounded-md px-3 py-2 hover:bg-slate-100">My Performance</Link>
+              <Link href="/dashboard" className={mobileLink}>Dashboard</Link>
+              <Link href="/my-performance" className={mobileLink}>My Performance</Link>
+              {isAdmin && (
+                <Link href="/admin" className={mobileLink}>Admin</Link>
+              )}
               <button
                 onClick={handleLogout}
                 className="mt-2 rounded-lg bg-indigo-600 px-3 py-2 font-semibold text-white"
@@ -94,7 +122,7 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <Link href="/login" className="rounded-md px-3 py-2 hover:bg-slate-100">Login</Link>
+              <Link href="/login" className={mobileLink}>Login</Link>
               <Link
                 href="/signup"
                 className="mt-2 rounded-lg bg-indigo-600 px-3 py-2 text-center font-semibold text-white"

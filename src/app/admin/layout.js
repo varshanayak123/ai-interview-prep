@@ -7,6 +7,7 @@ const adminLinks = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/languages", label: "Languages" },
   { href: "/admin/questions", label: "Questions" },
+  { href: "/admin/users", label: "Users" },
 ];
 
 async function AdminGate({ children }) {
