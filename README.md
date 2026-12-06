@@ -1,75 +1,90 @@
 # AI Interview Prep
 
-An AI-powered Interview Preparation Platform designed to help students, freshers, and job seekers improve their technical interview skills.
+A full-stack web app that helps students, freshers and job seekers prepare for
+technical programming interviews. Users answer realistic interview questions by
+typing or speaking, and an AI evaluates their understanding, scores the answer
+and explains how to improve.
 
-## 🚀 About the Project
+**Live demo:** https://ai-interview-prep-smoky-xi.vercel.app/
 
-AI Interview Prep helps users practice programming interview questions, test their technical knowledge, and receive AI-powered feedback on their answers.
+![Landing page](docs/screenshots/landing.png)
+![Interview feedback](docs/screenshots/feedback.png)
+![Report](docs/screenshots/report.png)
 
-Users can prepare at their own pace through different interview rounds and track their progress over time.
+## Features
 
-## ✨ Features
+- **5 languages, 225 questions:** Python, Java, C, C++, JavaScript. Each has 3
+  rounds (Fundamentals, Intermediate, Advanced / Job) of 15 questions, shuffled
+  for every attempt.
+- **Two modes:** Practice (instant feedback) and Mock Interview (feedback and
+  report after the whole interview).
+- **Text and voice answers** (browser speech-to-text), with a configurable
+  per-question timer.
+- **AI evaluation** with Google Gemini: score out of 10, correctness,
+  understanding, explanation quality, what was done well, what was missed,
+  suggestions and a sample improved answer. It judges understanding, not exact
+  wording.
+- **Interview report:** total score, round-wise scores, skills, strengths, weak
+  topics, AI recommendations and every answer with its feedback.
+- **My Performance:** private progress, score history, language-wise results
+  and weak areas. This is a personal tracker, not a leaderboard.
+- **Weak-area practice:** short sessions built from your lowest-scoring topics.
+- **Admin panel:** dashboard stats, manage languages, questions and users.
+  Access is controlled by a database role and checked on the server.
 
-- User Authentication (Sign Up / Login)
-- Multiple Programming Languages
-- Three Levels of Interview Rounds
-- Technical Interview Questions
-- AI-Powered Answer Evaluation
-- Voice-Based Answer Input
-- Practice Mode and Mock Interview Mode
-- Interview Reports and Performance Tracking
-- Personal Progress History
-- Weak Topic Practice
-- Admin Dashboard
+## Tech stack
 
-## 💻 Technologies Used
+Next.js (App Router, JavaScript) · Tailwind CSS · Supabase (PostgreSQL, Auth,
+Row Level Security) · Google Gemini API · Vercel
 
-- Next.js
-- JavaScript
-- Tailwind CSS
-- Supabase
-- AI API
-- Git and GitHub
+## Security design
 
-## 🌐 Supported Languages
+- Row Level Security on every table. Users can read only their own attempts,
+  answers and results.
+- The answer key (expected concepts and evaluation criteria) is hidden from
+  browsers with column-level permissions. Only the server can read it.
+- Scores and AI feedback are written only by the server. Users cannot write to
+  those tables.
+- Admin access uses a `role` column that users cannot change, and every admin
+  page and action is re-checked on the server.
+- API keys live only in server environment variables.
+- The AI evaluator treats user answers as untrusted data to resist prompt
+  injection, and per-user and global daily limits protect the API quota.
 
-- Python
-- Java
-- C
-- C++
-- JavaScript
+## Getting started
 
-## ⚙️ Getting Started
+1. Clone the repository and install dependencies:
 
-First, install the dependencies:
+   ```bash
+   npm install
+   ```
 
-```bash
-npm install
-```
+2. Create a Supabase project and run the SQL files in `supabase/` in numeric
+   order, then the files in `supabase/seed/` to load the question bank.
 
-Run the development server:
+3. Create `.env.local`:
 
-```bash
-npm run dev
-```
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+   SUPABASE_SECRET_KEY=
+   GEMINI_API_KEY=
+   GEMINI_MODEL=
+   ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+4. Start the app:
 
-Create `.env.local` with your Supabase and Gemini credentials:
+   ```bash
+   npm run dev
+   ```
 
-```bash
-GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-flash-lite-latest
-```
+5. To create an admin, set `role = 'admin'` for your user in the `profiles`
+   table.
 
-## 🎯 Project Goal
+## Deployment
 
-The goal of this project is to make technical interview preparation easier, more interactive, and accessible for everyone.
+Deployed on Vercel. Add the same environment variables in the project settings
+and set the Supabase Site URL and redirect URLs to the deployed address.
 
-## 👩‍💻 Developer
-
-Created as a full-stack development project.
-
----
-
-**AI Interview Prep – Practice. Improve. Succeed.**
+## Author
+Varsha

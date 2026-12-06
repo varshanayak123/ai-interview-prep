@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { evaluateWithGemini, EvaluationError } from "@/lib/gemini";
-import { DAILY_AI_EVALUATIONS } from "@/lib/limits"; // NEW
+import { DAILY_AI_EVALUATIONS, DAILY_AI_EVALUATIONS_GLOBAL } from "@/lib/limits";
 
 const RESULT_FIELDS =
   "score, correctness_score, understanding_score, explanation_score, correct_points, missing_concepts, incorrect_info, suggestions, improved_answer";
@@ -84,10 +84,23 @@ export async function evaluateAnswer(attemptId, questionId) {
       .neq("model", "none (skipped)")
       .gte("created_at", since);
 
-    if ((usedToday ?? 0) >= DAILY_AI_EVALUATIONS) {
+        if ((usedToday ?? 0) >= DAILY_AI_EVALUATIONS) {
       return {
         error:
           "You have reached the daily limit for AI feedback. Please try again tomorrow.",
+      };
+    }
+
+    const { count: usedByEveryone } = await admin
+      .from("evaluation_results")
+      .select("id", { count: "exact", head: true })
+      .neq("model", "none (skipped)")
+      .gte("created_at", since);
+
+    if ((usedByEveryone ?? 0) >= DAILY_AI_EVALUATIONS_GLOBAL) {
+      return {
+        error:
+          "AI feedback is very busy today and has reached its daily limit. Please try again tomorrow.",
       };
     }
 
