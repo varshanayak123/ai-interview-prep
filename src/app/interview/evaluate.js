@@ -74,14 +74,10 @@ export async function evaluateAnswer(attemptId, questionId) {
   } else {
     // NEW: daily limit on real AI evaluations
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const { count: usedToday } = await admin
-      .from("evaluation_results")
-      .select("id, interview_attempts!inner(user_id)", {
-        count: "exact",
-        head: true,
-      })
-      .eq("interview_attempts.user_id", auth.claims.sub)
-      .neq("model", "none (skipped)")
+        const { count: usedToday } = await admin
+      .from("ai_usage_log")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", auth.claims.sub)
       .gte("created_at", since);
 
         if ((usedToday ?? 0) >= DAILY_AI_EVALUATIONS) {
@@ -91,10 +87,9 @@ export async function evaluateAnswer(attemptId, questionId) {
       };
     }
 
-    const { count: usedByEveryone } = await admin
-      .from("evaluation_results")
+      const { count: usedByEveryone } = await admin
+      .from("ai_usage_log")
       .select("id", { count: "exact", head: true })
-      .neq("model", "none (skipped)")
       .gte("created_at", since);
 
     if ((usedByEveryone ?? 0) >= DAILY_AI_EVALUATIONS_GLOBAL) {

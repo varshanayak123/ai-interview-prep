@@ -1,6 +1,5 @@
 import Link from "next/link";
-
-const TOTAL_QUESTIONS = 45;
+import DeleteAttemptButton from "@/components/DeleteAttemptButton";
 
 function formatDate(value) {
   return new Date(value).toLocaleDateString("en-GB", {
@@ -9,6 +8,11 @@ function formatDate(value) {
     year: "numeric",
     timeZone: "UTC",
   });
+}
+
+function typeLabel(a) {
+  if (a.kind === "weak_area") return "Weak-area practice";
+  return a.mode === "mock" ? "Mock Interview" : "Practice";
 }
 
 export default function RecentAttempts({ attempts }) {
@@ -24,36 +28,36 @@ export default function RecentAttempts({ attempts }) {
     <ul className="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
       {attempts.map((a) => {
         const inProgress = a.status === "in_progress";
-        const fullyEvaluated = a.evaluated >= TOTAL_QUESTIONS;
+        const fullyEvaluated = a.total > 0 && a.evaluated >= a.total;
 
         let detail;
         let action;
         if (inProgress) {
-          detail = `${a.answered} of ${TOTAL_QUESTIONS} answered`;
+          detail = `${a.answered} of ${a.total} answered`;
           action = "Continue →";
         } else if (fullyEvaluated) {
           detail = `Average score ${a.average.toFixed(1)}/10`;
           action = "View results →";
         } else {
-          detail = `Evaluation ${a.evaluated} of ${TOTAL_QUESTIONS} done`;
+          detail = `Evaluation ${a.evaluated} of ${a.total} done`;
           action = "Finish evaluation →";
         }
 
         return (
-          <li key={a.id}>
+          <li key={a.id} className="flex items-center hover:bg-slate-50">
             <Link
-                href={
+              href={
                 !inProgress && fullyEvaluated
                   ? `/report/${a.id}`
                   : `/interview/attempt/${a.id}`
               }
-              className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 hover:bg-slate-50"
+              className="flex flex-1 flex-wrap items-center justify-between gap-2 px-5 py-4"
             >
               <div>
                 <p className="font-semibold">
                   {a.language}{" "}
                   <span className="text-sm font-normal text-slate-500">
-                    · {a.mode === "mock" ? "Mock Interview" : "Practice"}
+                    · {typeLabel(a)}
                   </span>
                 </p>
                 <p className="text-sm text-slate-500">
@@ -64,6 +68,7 @@ export default function RecentAttempts({ attempts }) {
                 {action}
               </span>
             </Link>
+            <DeleteAttemptButton id={a.id} />
           </li>
         );
       })}

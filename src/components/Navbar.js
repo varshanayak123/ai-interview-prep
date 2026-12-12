@@ -73,6 +73,7 @@ export default function Navbar() {
             <>
               <Link href="/dashboard" className={linkClass}>Dashboard</Link>
               <Link href="/my-performance" className={linkClass}>My Performance</Link>
+              <Link href="/settings" className={linkClass}>Settings</Link>
               {isAdmin && (
                 <Link href="/admin" className={linkClass}>Admin</Link>
               )}
@@ -110,6 +111,7 @@ export default function Navbar() {
             <>
               <Link href="/dashboard" className={mobileLink}>Dashboard</Link>
               <Link href="/my-performance" className={mobileLink}>My Performance</Link>
+              <Link href="/settings" className={mobileLink}>Settings</Link>
               {isAdmin && (
                 <Link href="/admin" className={mobileLink}>Admin</Link>
               )}

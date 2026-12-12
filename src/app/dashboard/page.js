@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import ClearHistoryButton from "@/components/ClearHistoryButton";
 import { createClient } from "@/lib/supabase/server";
 import LanguageCard from "@/components/LanguageCard";
 import RecentAttempts from "@/components/RecentAttempts";
@@ -95,7 +96,11 @@ async function DashboardContent() {
         ))}
       </div>
 
-      <h2 className="mt-14 text-2xl font-bold">Your recent attempts</h2>
+            <div className="mt-14 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl font-bold">Your recent attempts</h2>
+        {recent.length > 0 && <ClearHistoryButton />}
+      </div>
+      
       <RecentAttempts attempts={recent} />
     </div>
   );
